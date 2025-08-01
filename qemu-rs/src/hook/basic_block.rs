@@ -89,8 +89,8 @@ fn basic_block_hook_extended(pc: u64) {
 
     set_pc(pc);
     hooks().on_basic_block(pc).expect("basic block hook failed");
-    handle_stop_request();
     inject_interrupt();
+    handle_stop_request();
 }
 
 tcg_function! {
@@ -103,8 +103,8 @@ tcg_function! {
 
         set_pc(pc);
         hooks().on_interrupt_trigger(pc).expect("interrupt trigger hook failed");
-        handle_stop_request();
         inject_interrupt();
+        handle_stop_request();
     }
 }
 

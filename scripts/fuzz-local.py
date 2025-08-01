@@ -23,6 +23,8 @@ def main():
     parser.add_argument('--log', action='store_true')
     parser.add_argument('--name', default='run')
     parser.add_argument('--cores', type=int, default=cpu_cores(logical=False))
+    parser.add_argument('--import-corpus', default="")
+    parser.add_argument('--prefix-input', default="")
     args = parser.parse_args()
 
     if len(args.run_list) > 0:
@@ -31,7 +33,7 @@ def main():
         runs = [run for run in range(1, args.runs+1)]
 
     do_local_fuzzer_run(args.cores, args.name, args.targets,
-                        runs, args.fuzzers, args.modes, args.duration, args.trace, args.log)
+                        runs, args.fuzzers, args.modes, args.duration, args.trace, args.log, args.prefix_input, args.import_corpus)
 
 
 def local_runner(core, cores, fuzz_runs, max):
@@ -67,7 +69,7 @@ def local_runner(core, cores, fuzz_runs, max):
         eprint(core, 'done', fuzz_args)
 
 
-def do_local_fuzzer_run(cores, name, targets, runs, fuzzers, modes, duration, trace, log):
+def do_local_fuzzer_run(cores, name, targets, runs, fuzzers, modes, duration, trace, log, prefix_input, import_corpus):
     fuzz_runs = []
 
     # collect mode arguments
@@ -109,7 +111,9 @@ def do_local_fuzzer_run(cores, name, targets, runs, fuzzers, modes, duration, tr
                         run,
                         False,
                         trace,
-                        log
+                        log,
+                        prefix_input,
+                        import_corpus
                     )
 
                     fuzz_runs.append(

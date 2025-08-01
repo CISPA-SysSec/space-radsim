@@ -72,6 +72,17 @@ impl fmt::Display for InputId {
     }
 }
 
+impl FromStr for InputId {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        s.parse()
+            .map(Self)
+            .context("failed to parse decimal input id")
+    }
+}
+
+
 #[derive(Debug, Clone, Hash, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct InputContext {
     context: StreamContext,

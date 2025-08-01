@@ -89,3 +89,12 @@ pub fn qcontrol<'a>() -> &'a QemuStateControl {
 pub fn qcontrol_mut<'a>() -> &'a mut QemuStateControl {
     QemuStateControl::get_mut()
 }
+
+pub fn force_flush_tb_code() {
+    log::trace!("TB (code) flush forced");
+    let cpu = qcontrol::cpu_mut();
+
+    unsafe {
+        qemu_sys::tb_flush(&mut cpu.parent_obj);
+    }
+}

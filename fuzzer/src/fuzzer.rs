@@ -5,7 +5,7 @@ use std::{
     vec,
 };
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, anyhow};
 use archive::{
     tar::{write_file, write_serialized},
     Archive, ArchiveBuilder,
@@ -270,6 +270,24 @@ impl Fuzzer {
         self.write_statistics()
     }
 
+    pub fn run_radsim(&mut self, input_file: InputFile) -> Result<()> {
+        if !self.snapshots {
+            return Err(anyhow!("Can only use radsim with snapshot")); // TODO: We need a snapshot
+        }
+
+        self.run_radsim_snapshot_fuzzer(input_file)?;
+
+        Ok(())
+    }
+
+    pub fn end_radsim(&mut self) -> Result<()> {
+        // if let Err(err) = self.socket.shutdown() {
+        //     log::error!("Failed to shutdown socket server: {err:?}");
+        // }
+
+        Ok(())
+    }
+
     fn run_plain_fuzzer(&mut self) -> Result<()> {
         log::info!("Started plain fuzzing...");
         while !EXIT.load(Ordering::Relaxed) {
@@ -334,6 +352,27 @@ impl Fuzzer {
             // restore emulator
             self.emulator.snapshot_restore(&self.pre_fuzzing);
         }
+
+        Ok(())
+    }
+
+    fn run_radsim_snapshot_fuzzer(&mut self, input: InputFile) -> Result<()> {
+        log::info!("Started radsim fuzzing...");
+
+        for i in 0..10 {
+            // Add bitflip(s)
+
+            // Run input again
+            let result = self.run_radsim_input(input.clone())?;
+
+            println!("Running radsim {}, result={:?}", i, result);
+
+            // Restore emulator
+            self.emulator.snapshot_restore(&self.pre_fuzzing.clone());
+
+            // self.process_corpus_socket()?;
+        }
+
 
         Ok(())
     }
@@ -407,6 +446,26 @@ impl Fuzzer {
         }
 
         Ok(false)
+    }
+
+    fn run_radsim_input(
+        &mut self,
+        input: InputFile
+    ) -> Result<Option<InputResult>> {
+
+        // run input
+        let result = self
+            .emulator
+            .run(input, RunMode::Leaf)
+            .context("run emulator")?;
+
+        if result.stop_reason == StopReason::UserExitRequest {
+            return Ok(None);
+        }
+
+        let result = None; // TODO
+
+        Ok(result)
     }
 
     fn run_fuzzer_input(

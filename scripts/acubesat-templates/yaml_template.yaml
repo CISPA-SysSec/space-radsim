@@ -1,0 +1,528 @@
+---
+id: INPUT_ID_MARKER
+input_streams:
+  ? context:
+      MmioContext:
+        mmio: 1073905688
+    value_type:
+      Bits: 8
+  : value_type:
+      Bits: 8
+    stream:
+STREAM_MARKER
+  ? context:
+      MmioContext:
+        mmio: 1073954840
+    value_type:
+      Choice: 2
+  : value_type:
+      Choice: 2
+    stream:
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+  ? context:
+      MmioContext:
+        mmio: 1074665616
+    value_type: DWord
+  : value_type: DWord
+    stream:
+      - DWord: 0
+  ? context:
+      MmioContext:
+        mmio: 1073905684
+    value_type:
+      Bits: 8
+  : value_type:
+      Bits: 8
+    stream:
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 128
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 42
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 169
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 41
+      - Bits:
+          bits: 8
+          value: 33
+      - Bits:
+          bits: 8
+          value: 90
+      - Bits:
+          bits: 8
+          value: 147
+      - Bits:
+          bits: 8
+          value: 90
+      - Bits:
+          bits: 8
+          value: 128
+      - Bits:
+          bits: 8
+          value: 147
+      - Bits:
+          bits: 8
+          value: 90
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 128
+      - Bits:
+          bits: 8
+          value: 90
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 128
+      - Bits:
+          bits: 8
+          value: 90
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 0
+      - Bits:
+          bits: 8
+          value: 128
+      - Bits:
+          bits: 8
+          value: 90
+      - Bits:
+          bits: 8
+          value: 0
+  ? context:
+      MmioContext:
+        mmio: 1073938628
+    value_type: DWord
+  : value_type: DWord
+    stream:
+      - DWord: 3601031535
+      - DWord: 3392357858
+      - DWord: 3617806348
+  ? context:
+      MmioContext:
+        mmio: 1074660968
+    value_type:
+      Bits: 8
+  : value_type:
+      Bits: 8
+    stream:
+      - Bits:
+          bits: 8
+          value: 171
+  ? context:
+      MmioContext:
+        mmio: 1074665576
+    value_type: DWord
+  : value_type: DWord
+    stream:
+      - DWord: 4057782606
+      - DWord: 4057782606
+  ? context: InterruptLegacy
+    value_type:
+      Choice: 6
+  : value_type:
+      Choice: 6
+    stream:
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+      - Choice:
+          len: 6
+          index: 1
+  ? context:
+      MmioContext:
+        mmio: 1074665620
+    value_type: DWord
+  : value_type: DWord
+    stream:
+      - DWord: 3892510715
+      - DWord: 0
+  ? context:
+      MmioContext:
+        mmio: 1073905680
+    value_type:
+      Bits: 8
+  : value_type:
+      Bits: 8
+    stream:
+      - Bits:
+          bits: 8
+          value: 155
+      - Bits:
+          bits: 8
+          value: 235
+      - Bits:
+          bits: 8
+          value: 94
+  ? context:
+      MmioContext:
+        mmio: 1074665612
+    value_type: DWord
+  : value_type: DWord
+    stream:
+      - DWord: 4294967295
+  ? context:
+      MmioContext:
+        mmio: 1073905684
+    value_type:
+      Choice: 2
+  : value_type:
+      Choice: 2
+    stream:
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+  ? context:
+      MmioContext:
+        mmio: 1073954840
+    value_type:
+      Bits: 8
+  : value_type:
+      Bits: 8
+    stream:
+      - Bits:
+          bits: 8
+          value: 127
+  ? context:
+      MmioContext:
+        mmio: 1073987688
+    value_type:
+      Bits: 16
+  : value_type:
+      Bits: 16
+    stream:
+      - Bits:
+          bits: 16
+          value: 8547
+  ? context:
+      MmioContext:
+        mmio: 1074660968
+    value_type:
+      Choice: 2
+  : value_type:
+      Choice: 2
+    stream:
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+  ? context:
+      MmioContext:
+        mmio: 1073938456
+    value_type:
+      Choice: 2
+  : value_type:
+      Choice: 2
+    stream:
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 0
+  ? context:
+      MmioContext:
+        mmio: 1074665592
+    value_type:
+      Choice: 2
+  : value_type:
+      Choice: 2
+    stream:
+      - Choice:
+          len: 2
+          index: 1
+      - Choice:
+          len: 2
+          index: 1
+  ? context:
+      MmioContext:
+        mmio: 1074665580
+    value_type: DWord
+  : value_type: DWord
+    stream:
+      - DWord: 3978962760
+      - DWord: 1896112199
+      - DWord: 795363292
+      - DWord: 659762206
+      - DWord: 3949683402
+      - DWord: 65535
+      - DWord: 0
+      - DWord: 4293214021
+      - DWord: 0
+      - DWord: 4294967167
+      - DWord: 1310822829
+      - DWord: 100662021
+      - DWord: 100663045
+      - DWord: 71581730
+      - DWord: 3978962760
+      - DWord: 1896112199
+      - DWord: 795363292
+      - DWord: 659762206
+      - DWord: 3949683402
+      - DWord: 65535
+      - DWord: 0
+      - DWord: 4293214021
+      - DWord: 0
+      - DWord: 4294967167
+      - DWord: 1079941225
+      - DWord: 2
+      - DWord: 0
+      - DWord: 1829075568
+      - DWord: 3033050779
+      - DWord: 100662021
+      - DWord: 100663045
+      - DWord: 71581730
+      - DWord: 3978962760
+      - DWord: 1980327244
+      - DWord: 795363292
+      - DWord: 659762206
+      - DWord: 3949683402
+      - DWord: 65535
+      - DWord: 0
+      - DWord: 4293214021
+      - DWord: 0
+      - DWord: 4294967295
+      - DWord: 32767
+      - DWord: 2302307096
+      - DWord: 3100935111
+      - DWord: 4125636789
+      - DWord: 3344460293
+      - DWord: 4286513152
+      - DWord: 3907578088
+      - DWord: 50529027
+      - DWord: 1310822829
+      - DWord: 1310822829

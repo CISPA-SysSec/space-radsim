@@ -77,7 +77,7 @@ fn as_option(value: usize) -> Option<usize> {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct TargetLimits {
     #[serde(default = "default_basic_blocks")]
     basic_blocks: usize,

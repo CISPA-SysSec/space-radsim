@@ -15,7 +15,7 @@ use frametracer::{
 use itertools::Itertools;
 use modeling::{hardware::Input, mmio::AccessContext, mmio_model::ReadSize};
 use parking_lot::Mutex;
-use qemu_rs::{memory::MemoryType, Address, Exception, USize};
+use qemu_rs::{memory::MemoryType, qcontrol_mut, Address, Exception, USize};
 use zstd::stream::AutoFinishEncoder;
 
 use crate::{
@@ -354,6 +354,14 @@ impl<I: Input + Debug> EmulatorData<I> {
     }
 
     pub(crate) fn on_instruction(&mut self, pc: Address) -> Result<()> {
+        let maybe_ram_hook = self.radsim.borrow().ram_read_hook.clone();
+        if let Some((hook_pc, (fault_addr, fault_val))) = maybe_ram_hook {
+            if pc == hook_pc {
+                qcontrol_mut().write::<u8, 1>(fault_addr, fault_val)?;
+                self.radsim.borrow_mut().ram_read_hook = None;
+            }
+        }
+
         if self.debug.enabled() {
             // call custom hooks
             if let Some(runtime) = &mut self.debug.custom_hooks {

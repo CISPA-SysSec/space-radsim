@@ -62,6 +62,7 @@ pub fn generate(qemu_dir: &Path, build_dir: &Path, arch: Arch) -> Result<Binding
         .allowlist_function("runstate_set")
         .allowlist_function("sysbus_realize_and_unref")
         .allowlist_function("sysbus_realize")
+        .allowlist_function("tb_flush")
         .allowlist_function("tb_htable_init")
         .allowlist_function("tcg_cpu_init_cflags")
         .allowlist_function("tcg_init")

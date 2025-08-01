@@ -1,5 +1,6 @@
 use std::sync::atomic::Ordering;
 
+use crate::interrupt::inject_interrupt;
 use qemu_sys::{tcg::TcgCallback, tcg_function};
 
 use crate::{
@@ -33,6 +34,7 @@ tcg_function! {
         } else {
             if is_interrupt_hook(pc) {
                 hooks().on_interrupt_trigger(pc).expect("interrupt trigger hook failed");
+                inject_interrupt();
             }
             hooks().on_instruction(pc).expect("instruction trace hook failed");
         }
@@ -58,6 +60,7 @@ tcg_function! {
             hooks().on_nx(pc).expect("nx hook failed");
         } else if is_interrupt_hook(pc) {
             hooks().on_interrupt_trigger(pc).expect("interrupt trigger hook failed");
+            inject_interrupt();
         }
 
         handle_stop_request();

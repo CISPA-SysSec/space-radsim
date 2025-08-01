@@ -3,6 +3,8 @@ pub mod cli;
 pub mod coverage;
 mod hoedur;
 mod runner;
+mod radsim;
+mod radsim_results;
 
 use anyhow::Context;
 use modeling::input::InputFile;

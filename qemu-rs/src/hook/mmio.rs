@@ -55,7 +55,8 @@ fn mmio_callback<'a>(
     let pc = (mem_io_pc != 0).then(|| {
         PcLookupTable::lock()
             .get_guest_pc(mem_io_pc)
-            .expect("resolve PC from retaddr failed")
+            .unwrap_or(0)
+            // .expect("resolve PC from retaddr failed")
     });
 
     if let Some(pc) = pc {
@@ -73,18 +74,25 @@ extern "C" fn fuzzboard_mmio_read(
 ) -> u64 {
     let (cb_handler, pc, addr) = mmio_callback(opaque, addr);
 
-    let value = if let Some(pc) = pc {
+    let value = if let Some(pc) = pc.clone() {
         cb_handler
             .callback()
-            .on_read(pc, addr, size as u8)
+            .on_read(pc, addr.clone(), size as u8)
             .expect("mmio read hook failed")
     } else {
-        log::debug!(
+        log::warn!(
             "mem_io_pc == 0, assuming MMIO fetch of instruction at {:#x?}, skip MMIO read handler",
             addr
         );
         undefined_instruction(size as u8)
     };
+
+    // if pc == Some(0x8015fac) && addr == 0x40000024 {
+    //     println!("Actual MMIO read, pc: 0x{:x}, mmio: 0x{:x}, val = 0x{:x}", 0x8015fac, addr, value)
+    // }
+
+    // println!("MMIO read, pc: 0x{:x}, mmio: 0x{:x}, val = 0x{:x}", pc.unwrap_or(0), addr, value);
+    // println!("MMIO @pc: 0x{:x}, @mmio: 0x{:x}, val=0x{:x}", pc.unwrap_or(0), addr, value);
 
     log::trace!(
         "fuzzboard_mmio_read(pc = {:x?}, addr = {:#x?}, size = {:#x?}) -> value = {:#x?}",

@@ -194,7 +194,7 @@ impl CoverageReport {
         &self.inputs
     }
 
-    fn add_coverage(&mut self, new: InputCoverage) {
+    pub fn add_coverage(&mut self, new: InputCoverage) {
         self.inputs.push(new);
     }
 

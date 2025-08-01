@@ -75,7 +75,7 @@ extern "C" fn rom_write_hook_rs(retaddr: usize, addr: USize, val: u64, size: u64
 
     let pc = PcLookupTable::lock()
         .get_guest_pc(retaddr)
-        .expect("resolve PC from retaddr failed");
+        .unwrap_or(0);
     set_pc(pc);
 
     hooks()

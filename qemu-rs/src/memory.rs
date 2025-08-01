@@ -11,11 +11,11 @@ pub use qemu_sys::PAGE_SIZE;
 
 use crate::{Address, USize};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct MemoryMap {
-    name: Option<String>,
+    pub name: Option<String>,
     #[serde(flatten)]
-    region: MemoryRegion,
+    pub region: MemoryRegion,
     alias: Option<Vec<MemoryMapAlias>>,
     permission: Option<MemoryPermission>,
     file: Option<FileData>,
@@ -23,7 +23,7 @@ pub struct MemoryMap {
     memory_type: MemoryType,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct MemoryMapAlias {
     name: Option<String>,
     address: Address,
@@ -194,8 +194,8 @@ impl MemoryMapAlias {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MemoryRegion {
-    address: Address,
-    size: USize,
+    pub address: Address,
+    pub size: USize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

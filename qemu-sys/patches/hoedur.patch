@@ -218,7 +218,7 @@ index 311e5fb422..9bc3e96bc1 100644
 -/* Note that TCG_MAX_INSNS is 512; we validate this match elsewhere. */
 -#define CF_COUNT_MASK    0x000001ff
 +/* Note that TCG_MAX_INSNS is 256; we validate this match elsewhere. */
-+#define CF_COUNT_MASK    0x000000ff
++#define CF_COUNT_MASK    0x0000007f
  #define CF_NO_GOTO_TB    0x00000200 /* Do not chain with goto_tb */
  #define CF_NO_GOTO_PTR   0x00000400 /* Do not chain with goto_ptr */
  #define CF_SINGLE_STEP   0x00000800 /* gdbstub single-step in effect */
@@ -333,7 +333,7 @@ index 26a70526f1..698d7bbc12 100644
  
  #define TCG_MAX_TEMPS 512
 -#define TCG_MAX_INSNS 512
-+#define TCG_MAX_INSNS 256
++#define TCG_MAX_INSNS 128
  
  /* when the size of the arguments of a called function is smaller than
     this value, they are statically allocated in the TB stack frame */

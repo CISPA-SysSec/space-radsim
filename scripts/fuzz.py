@@ -21,13 +21,15 @@ def main():
     parser.add_argument('--overwrite', action='store_true')
     parser.add_argument('--trace', action='store_true')
     parser.add_argument('--log', action='store_true')
+    parser.add_argument("--import-corpus", default="")
+    parser.add_argument("--prefix-input", default="")
     args = parser.parse_args()
 
     do_fuzzer_run(args.corpus, args.target, args.fuzzer, args.models, args.fuzzware,
-                  not args.no_statistics, args.duration, args.run, args.overwrite, args.trace, args.log)
+                  not args.no_statistics, args.duration, args.run, args.overwrite, args.trace, args.log, args.prefix_input, args.import_corpus)
 
 
-def do_fuzzer_run(corpus_base, target, fuzzer, models, fuzzware, statistics, duration, run_id, overwrite, trace, log):
+def do_fuzzer_run(corpus_base, target, fuzzer, models, fuzzware, statistics, duration, run_id, overwrite, trace, log, prefix_input="", import_corpus=""):
     corpus, hoedur = init_hoedur(
         corpus_base, target, fuzzer, models, fuzzware, duration, run_id, overwrite)
 
@@ -39,6 +41,12 @@ def do_fuzzer_run(corpus_base, target, fuzzer, models, fuzzware, statistics, dur
     if statistics:
         cmd += ['--statistics']
 
+    if prefix_input != "":
+        cmd += ["--prefix-input", prefix_input]
+
+    if import_corpus != "":
+        cmd += ["--import-corpus", import_corpus]
+
     try:
         run(cmd, log, f'{corpus}.log', timeout=parse_duration(duration))
     except subprocess.TimeoutExpired:
@@ -48,10 +56,10 @@ def do_fuzzer_run(corpus_base, target, fuzzer, models, fuzzware, statistics, dur
 
     # collect coverage
     archive = corpus + '.corpus.tar.zst'
-    do_run_cov(archive, fuzzer, target, corpus, trace, log)
+    do_run_cov(archive, fuzzer, target, corpus, trace, log, prefix_input)
 
 
-def do_run_cov(archive, fuzzer, target, corpus, trace, log):
+def do_run_cov(archive, fuzzer, target, corpus, trace, log, prefix_input=""):
     # use archive
     hoedur = init_hoedur_import_config(fuzzer, archive)
 
@@ -73,6 +81,9 @@ def do_run_cov(archive, fuzzer, target, corpus, trace, log):
         corpus + '.report.bin.zst',
         corpus + '.corpus.tar.zst'
     ]
+
+    if prefix_input != "":
+        cmd += ["--prefix-input", prefix_input]
 
     print('collecting coverage ...')
     run(cmd, log, f'{corpus}.cov.log')

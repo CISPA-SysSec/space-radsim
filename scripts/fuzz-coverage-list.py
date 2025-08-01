@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--config_name')
     parser.add_argument('--targets', nargs='+')
     parser.add_argument('--no-basic-block-filter', action='store_true')
+    parser.add_argument('--no-valid-input-filter', action='store_true')
     parser.add_argument('--filter-bugs', nargs='+', default=[])
     args = parser.parse_args()
 
@@ -55,7 +56,7 @@ def main():
     threads = []
     for num in range(cpu_cores()):
         t = threading.Thread(target=run_coverage_list, args=(
-            runs, args.no_basic_block_filter, output, config_name, bug_filter, max))
+            runs, args.no_basic_block_filter, args.no_valid_input_filter, output, config_name, bug_filter, max))
         t.start()
         threads.append(t)
 
@@ -63,7 +64,7 @@ def main():
         t.join()
 
 
-def run_coverage_list(runs, no_basic_block_filter, output, config_name, bug_filter, max):
+def run_coverage_list(runs, no_basic_block_filter, no_valid_input_filter, output, config_name, bug_filter, max):
     while len(runs) > 0:
         (corpus, report, target, target_filename) = runs.pop(0)
 
@@ -96,7 +97,8 @@ def run_coverage_list(runs, no_basic_block_filter, output, config_name, bug_filt
         run(binary('hoedur-coverage-list') + [
             '--output-superset', output_superset / f'{basename}.txt',
             '--output', output_details / f'{basename}.coverage.tar.zst',
-        ] + bb_filter + bug_filter + [
+        ] + (['--no-filter'] if no_valid_input_filter else [])
+            + bb_filter + bug_filter + [
             report
         ])
 

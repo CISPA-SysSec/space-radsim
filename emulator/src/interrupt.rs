@@ -174,7 +174,7 @@ pub struct InterruptTrigger {
     custom: Vec<CustomInterruptTrigger>,
 }
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize, Clone)]
 pub struct TargetInterruptConfig {
     #[serde(default = "Default::default")]
     mode: InterruptMode,

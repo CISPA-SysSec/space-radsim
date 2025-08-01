@@ -12,7 +12,7 @@ pub mod emulator {
 }
 
 pub mod input {
-    pub const INPUT_CONTEXT_TYPE: InputContextType = InputContextType::AccessContext;
+    pub const INPUT_CONTEXT_TYPE: InputContextType = InputContextType::MmioContext;
     pub enum InputContextType {
         AccessContext, // pc, mmio, type
         MmioContext,   // mmio, type

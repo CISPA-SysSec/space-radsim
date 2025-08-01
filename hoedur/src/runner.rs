@@ -2,19 +2,17 @@ use std::{
     fmt::Debug,
     path::{Path, PathBuf},
 };
-
+use std::cell::RefCell;
+use std::sync::Arc;
 use anyhow::{bail, Context, Result};
 use archive::{write_config, write_file_storage, Archive, ArchiveBuilder};
-use common::{
-    exit::signal_exit_point,
-    file_storage::FileStorage,
-    fs::{decoder, decoder_slice, find_files, modify_time},
-    FxHashMap,
-};
+use common::{exit::signal_exit_point, file_storage::FileStorage, fs::{decoder, decoder_slice, find_files, modify_time}, FxHashMap, FxHashSet};
+use common::hashbrown::HashSet;
 use emulator::{
     archive::{EmulatorEntry, EmulatorEntryKind},
     EmulatorConfig, EmulatorDebugConfig, EmulatorLimits, ExecutionResult, RunMode, StopReason,
 };
+use emulator::radsim::{RadsimEmulatorConfig, RadsimEmulatorData};
 use fuzzer::{
     write_input_file, CorpusEntry, CorpusEntryKind, InputCategory, InputResult, IntoInputFileIter,
 };
@@ -25,13 +23,14 @@ use modeling::{
     mmio::Mmio,
     modeling::Modeling,
 };
-
+use modeling::input::InputId;
 use crate::{
     archive::{create_archive, opt_archive},
     cli,
     coverage::{run_cov, RunCovConfig},
     hoedur::{self, HoedurConfig},
     Emulator,
+    radsim::{RadsimConfig, RadsimRunner}
 };
 
 #[derive(Debug)]
@@ -81,6 +80,7 @@ impl RunConfig {
 pub struct RunCorpusArchiveConfig {
     archive: Option<ArchiveBuilder>,
     category_filter: Option<Vec<InputCategory>>,
+    input_id: Option<HashSet<InputId>>,
     prefix_input: Vec<PathBuf>,
     bitmap_dir: Option<PathBuf>,
     corpus_archive: PathBuf,
@@ -90,6 +90,7 @@ impl RunCorpusArchiveConfig {
     pub fn new(
         archive: Option<ArchiveBuilder>,
         category_filter: Option<Vec<InputCategory>>,
+        input_id: Option<HashSet<InputId>>,
         prefix_input: Vec<PathBuf>,
         bitmap_dir: Option<PathBuf>,
         corpus_archive: PathBuf,
@@ -97,6 +98,7 @@ impl RunCorpusArchiveConfig {
         Self {
             archive,
             category_filter,
+            input_id,
             prefix_input,
             bitmap_dir,
             corpus_archive,
@@ -105,12 +107,16 @@ impl RunCorpusArchiveConfig {
 
     pub fn from_cli(name: &str, args: cli::RunCorpusArchiveArguments) -> Result<Self> {
         let category_filter = args.input_filter.filter_category;
+        fn opt_hashset<T: Eq + std::hash::Hash>(vec: Vec<T>) -> Option<HashSet<T>> {
+            (!vec.is_empty()).then_some(vec.into_iter().collect())
+        }
 
         Ok(Self::new(
             opt_archive(&args.archive)
                 .map(|archive_dir| create_archive(name, archive_dir))
                 .transpose()?,
             (!category_filter.is_empty()).then_some(category_filter),
+            opt_hashset(args.input_filter.input_id),
             args.prefix.prefix_input,
             args.bitmap_dir,
             args.corpus_archive,
@@ -124,6 +130,7 @@ pub enum Command {
     RunCov(RunCovConfig),
     RunCorpusArchive(RunCorpusArchiveConfig),
     Fuzzer(HoedurConfig),
+    Radsim(RadsimConfig)
 }
 
 impl Command {
@@ -134,6 +141,7 @@ impl Command {
             | Command::RunCorpusArchive(RunCorpusArchiveConfig { archive, .. }) => {
                 archive.as_ref().cloned()
             }
+            Command::Radsim(_) => None,
             Command::Fuzzer(HoedurConfig { archive, .. }) => Some(archive.clone()),
         }
     }
@@ -143,7 +151,9 @@ impl Command {
             Command::Run(RunConfig { prefix_input, .. })
             | Command::RunCov(RunCovConfig { prefix_input, .. })
             | Command::RunCorpusArchive(RunCorpusArchiveConfig { prefix_input, .. })
-            | Command::Fuzzer(HoedurConfig { prefix_input, .. }) => prefix_input,
+            | Command::Fuzzer(HoedurConfig { prefix_input, .. })
+            | Command::Radsim(RadsimConfig { prefix_input, .. })
+            => prefix_input,
         }
     }
 }
@@ -216,6 +226,7 @@ impl RunnerConfig {
                 Command::RunCorpusArchive(RunCorpusArchiveConfig::from_cli(&name, args)?)
             }
             cli::Command::Fuzz(args) => Command::Fuzzer(HoedurConfig::from_cli(name, args)?),
+            cli::Command::Radsim(args) => Command::Radsim(RadsimConfig::from_cli(args, emulator_config.clone())?)
         };
 
         // modeling
@@ -359,8 +370,23 @@ pub fn run(config: RunnerConfig) -> Result<()> {
             .context("Failed to write file storage to archive")?;
     }
 
+    let radsim_emu_config = RadsimEmulatorConfig::new();
+
+    let radsim_emu_data = Arc::new(RefCell::new(
+        RadsimEmulatorData::new(radsim_emu_config)
+    ));
+
+    let radsim = if let Command::Radsim(radsim_config) = &config.command {
+        let runner = RadsimRunner::new(radsim_config.clone(), radsim_emu_data.clone());
+        Some(runner)
+    } else {
+        None
+    };
+
+
     // create emulator
-    let mut emulator = Emulator::new(&config.file_storage, config.emulator, config.modeling)
+    let mut emulator = Emulator::new(
+        &config.file_storage, config.emulator, config.modeling, radsim_emu_data)
         .context("Failed to create emulator")?;
 
     // set exit signal hook
@@ -440,6 +466,7 @@ pub fn run(config: RunnerConfig) -> Result<()> {
         }
         Command::RunCorpusArchive(corpus_config) => run_corpus_archive(emulator, corpus_config),
         Command::Fuzzer(hoedur_config) => hoedur::run_fuzzer(emulator, hoedur_config),
+        Command::Radsim(_) => radsim.unwrap().run(emulator, FxHashSet::default()) // TODO coverage.context("missing coverage")?
     }?;
 
     log::info!("end of execution");
@@ -536,6 +563,13 @@ fn run_corpus_archive(mut emulator: Emulator, config: RunCorpusArchiveConfig) ->
             }
         };
         let input_id = input.id();
+
+        if let Some(input_filter) = &config.input_id {
+            if !input_filter.contains(&input_id) {
+                log::debug!("Skipping un-selected input {}", *input_id);
+                continue;
+            }
+        }
 
         // apply input category filter
         if let Some(input_filter) = &config.category_filter {

@@ -39,6 +39,7 @@ use serde::{Deserialize, Serialize};
 use variant_count::VariantCount;
 
 pub use qemu_rs::Address;
+use crate::radsim::{RadsimEmulatorData};
 
 mod arch;
 mod counts;
@@ -49,6 +50,7 @@ mod interrupt;
 mod limits;
 
 pub mod archive;
+pub mod radsim;
 
 pub mod coverage {
     pub use qemu_rs::coverage::{RawBitmap, RawEntry, HASH_KEY};
@@ -156,6 +158,7 @@ pub(crate) struct EmulatorData<I: 'static + Input + Debug> {
     limits: EmulatorLimits,
     input_limits: Option<EmulatorLimits>,
     debug: EmulatorDebugData,
+    radsim: Arc<RefCell<RadsimEmulatorData>>
 }
 
 impl<I: Input + Debug> EmulatorData<I> {
@@ -166,6 +169,7 @@ impl<I: Input + Debug> EmulatorData<I> {
         limits: EmulatorLimits,
         interrupt: EmulatorInterruptConfig,
         debug: EmulatorDebugData,
+        radsim: Arc<RefCell<RadsimEmulatorData>>
     ) -> Self {
         Self {
             arch: ArchEmulator::new(cpu, board),
@@ -174,13 +178,14 @@ impl<I: Input + Debug> EmulatorData<I> {
             interrupt,
             mmio_rewound: None,
             last_input_read: 0,
-            step_size: None,
+            step_size: Some(NonZeroUsize::new(1).unwrap()),
             interrupt_last_location: vec![],
             execution_start: None,
             stop: None,
             limits,
             input_limits: None,
             debug,
+            radsim
         }
     }
 
@@ -214,12 +219,13 @@ impl<I: Input + Debug> EmulatorData<I> {
     ) -> Result<ExecutionResult<I>> {
         let bugs = self.debug.post_run()?;
 
-        // update counts
-        self.update_basic_block_count()?;
+        // // update counts
+        // self.update_basic_block_count()?;
 
         // remove temporary input limits
         self.input_limits.take();
 
+        // TODO: Radsim stop reason handling
         // consider qemu stop reason when we didn't expect a stop
         let stop_reason = self.stop.take().unwrap_or(match qemu_stop_reason {
             Some(QemuStopReason::Panic) => StopReason::Panic,
@@ -339,6 +345,7 @@ impl<I: Input + Debug> EmulatorData<I> {
         let step_size = if single_step
             // TRACE-MODE: hook every basic block
             || self.debug.trace_mode()
+            || self.radsim.borrow().hook_all_bbs()
         {
             1
         } else {
@@ -385,6 +392,9 @@ impl<I: Input + Debug> EmulatorData<I> {
 
         self.on_exception_debug(pc, exception)?;
 
+        // TODO: radsim: makes an exception a crash
+        // TODO: make match on nvic exception
+        // TODO: Use exception.num()
         if exception.is_fatal() {
             self.stop(StopReason::Crash { pc, ra, exception });
             log::debug!("fatal exception {} at {:#x?} detected", exception, pc);
@@ -451,7 +461,7 @@ impl<I: Input + Debug> EmulatorData<I> {
             mmio_rewound: self.mmio_rewound.clone(),
             last_input_read: self.last_input_read,
             interrupt_last_location: self.interrupt_last_location.clone(),
-            step_size: self.step_size,
+            step_size: self.step_size, // TODO radsim, do I have to change this to "1"?
             debug: self.debug.enabled().then(|| self.debug.snapshot_create()),
         })
     }
@@ -503,6 +513,11 @@ impl<I: Input + Debug> QemuCallback for EmulatorData<I> {
             return Ok(());
         }
 
+        if self.radsim.borrow_mut().on_hooked_bb(pc, &self)? {
+            self.stop(StopReason::Script);
+            return Ok(());
+        }
+
         // update basic block count (and may stop execution when limits are reached)
         self.update_basic_block_count_inner(true)?;
 
@@ -545,7 +560,6 @@ impl<I: Input + Debug> QemuCallback for EmulatorData<I> {
 
         Ok(())
     }
-
     fn on_debug(&mut self, pc: Address) -> Result<()> {
         Self::on_debug(self, pc)
     }
@@ -610,7 +624,38 @@ impl<I: Input + Debug> QemuCallback for EmulatorData<I> {
         }
 
         let context = AccessContext::new(pc, addr);
+        let orig_size = size;
         let size = ReadSize::try_from(size as u32)?;
+
+        use crate::radsim::RadsimMMIORead;
+        if self.radsim.borrow().is_mmio_read_hooked() {
+            let mmio_reads_count = self.counts.mmio_read;
+
+            let mmio_read_hook = self.radsim.borrow_mut().on_hooked_mmio_read(mmio_reads_count, pc, addr, orig_size)?;
+            match mmio_read_hook {
+                RadsimMMIORead::MMIORead(data) => {
+                    self.counts.mmio_read += 1;
+
+                    self.update_basic_block_count()?;
+                    self.last_input_read = self.counts.basic_block;
+                    self.set_next_basic_block_hook(false);
+
+                    self.on_access_debug(AccessTarget::Mmio, AccessType::Read, &context, data, size)?;
+                    self.check_stop_conditions_debug(true)?;
+
+                    return Ok(data as u64);
+                },
+                RadsimMMIORead::EndOfInput => {
+                    self.stop(StopReason::EndOfInput);
+                    return Ok(0)
+                },
+                RadsimMMIORead::Desync => {
+                    self.stop(StopReason::Script);
+                    return Ok(0);
+                }
+            }
+        }
+
         let value = match self.hardware.mmio_read(&context, size) {
             Ok(Some((data, input))) => {
                 // update MMIO read count
@@ -656,7 +701,14 @@ impl<I: Input + Debug> QemuCallback for EmulatorData<I> {
         debug_assert!(self.mmio_rewound.is_none());
 
         let context = AccessContext::new(pc, addr);
+        let orig_size = size;
         let size = ReadSize::try_from(size as u32)?;
+
+        let mmio_write_count = self.counts.mmio_write;
+        if self.radsim.borrow_mut().on_hooked_mmio_write(mmio_write_count, pc, addr, orig_size, data as USize)? {
+            self.stop(StopReason::Script);
+        }
+
         self.hardware.mmio_write(&context, data as USize, size);
         self.counts.mmio_write += 1;
 
@@ -781,6 +833,7 @@ impl<I: Input + Debug> Emulator<I> {
         file_storage: &FileStorage,
         config: EmulatorConfig,
         mut modeling: Modeling,
+        radsim_emu_data: Arc<RefCell<RadsimEmulatorData>>
     ) -> Result<Self> {
         let target = config.target;
         let board = target.board.unwrap_or_default();
@@ -866,6 +919,7 @@ impl<I: Input + Debug> Emulator<I> {
             target.limits.unwrap_or_default().into(),
             interrupt,
             debug_data,
+            radsim_emu_data
         )));
 
         // hook first basic block
@@ -944,15 +998,19 @@ impl<I: Input + Debug> Emulator<I> {
             .borrow_mut()
             .post_run(stop_reason)
             .context("post run");
+
+        let emudata = self.emudata.borrow_mut();
+        emudata.radsim.borrow_mut().on_run_finished(&emudata)?;
+
         log::trace!("result = {:#x?}", result);
 
         result
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct EmulatorConfig {
-    target: EmulatorTargetConfig,
+    pub target: EmulatorTargetConfig,
     debug: EmulatorDebugConfig,
 }
 
@@ -971,7 +1029,7 @@ impl EmulatorConfig {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct EmulatorDebugConfig {
     enabled: bool,
     trace: bool,
@@ -998,13 +1056,13 @@ impl EmulatorDebugConfig {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct EmulatorTargetConfig {
     cpu: Option<String>,
     board: Option<Board>,
     limits: Option<TargetLimits>,
     interrupt: Option<TargetInterruptConfig>,
-    memory_maps: Vec<MemoryMap>,
+    pub memory_maps: Vec<MemoryMap>,
     mmio_models: Option<Vec<Mmio>>,
     exit_hooks: Option<Vec<ExitHook>>,
     debug_hooks: Option<Vec<DebugHook>>,

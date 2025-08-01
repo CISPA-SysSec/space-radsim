@@ -4,6 +4,7 @@ use clap::{Args, Parser, Subcommand, ValueHint};
 use common::{config::fuzzware, log::LOG_INFO};
 use fuzzer::InputCategory;
 use modeling::fuzzware::runner::FuzzwareInstallation;
+use modeling::input::InputId;
 
 const ARCHIVE: &str = "ARCHIVE";
 const INPUT: &str = "INPUT";
@@ -62,6 +63,10 @@ pub enum Command {
     /// Fuzz target with Hödur
     #[command(name = "fuzz")]
     Fuzz(HoedurArguments),
+
+    /// Run RadSim
+    #[command(name = "radsim")]
+    Radsim(RadsimArguments)
 }
 
 #[derive(Args, Debug)]
@@ -119,6 +124,9 @@ pub struct RunCorpusArchiveArguments {
     /// Write coverage bitmap to dir
     #[arg(long, value_name = PATH, value_hint = ValueHint::DirPath, display_order = 710)]
     pub bitmap_dir: Option<PathBuf>,
+
+    #[arg(long, value_name = PATH, value_hint = ValueHint::DirPath, display_order = 711)]
+    pub cross_trace: Option<PathBuf>
 }
 
 #[derive(Args, Debug)]
@@ -144,6 +152,95 @@ pub struct HoedurArguments {
     /// Path to corpus archive(s) to import
     #[arg(long, value_name = ARCHIVE, value_hint = ValueHint::FilePath, display_order = 104)]
     pub import_corpus: Vec<PathBuf>,
+}
+
+#[derive(Args, Debug)]
+#[command(rename_all = "kebab-case")]
+pub struct RadsimArguments {
+
+    /// Path to the corpus archive file
+    #[arg(value_name = ARCHIVE, value_hint = ValueHint::FilePath, display_order = 19)]
+    pub corpus_archive: PathBuf,
+
+    /// Path to the corpus archive file
+    #[arg(value_name = ARCHIVE, value_hint = ValueHint::FilePath, display_order = 20)]
+    pub trace_archive: PathBuf,
+
+    #[arg(long, display_order = 30)]
+    pub rad_seed: u64,
+
+    #[arg(long, display_order = 50, num_args=1.., value_delimiter(','))]
+    pub mem_regions: Vec<String>,
+
+    #[command(flatten)]
+    pub input_filter: RadsimInputFilter,
+
+    #[arg(long, display_order = 95, requires="elf_path")]
+    pub skip_goal: Option<String>,
+
+    #[arg(long, display_order = 96, value_hint = ValueHint::FilePath)]
+    pub elf_path: Option<PathBuf>,
+
+    #[command(subcommand)]
+    pub mode: RadsimModeArguments,
+}
+
+#[derive(Subcommand, Debug)]
+#[command(rename_all = "kebab-case")]
+pub enum RadsimModeArguments {
+    ExhaustiveBitflips {
+        #[arg(long, display_order = 80, value_hint = ValueHint::FilePath)]
+        all_results_csv: PathBuf,
+
+        #[arg(long, display_order = 81, value_hint = ValueHint::FilePath)]
+        ram_results_csv: PathBuf,
+
+        #[arg(long, display_order = 82, value_hint = ValueHint::FilePath)]
+        txt_results_csv: PathBuf,
+
+        #[arg(long, display_order = 90, value_hint = ValueHint::FilePath)]
+        bb_csv: Option<PathBuf>,
+
+        #[arg(long, display_order = 91, value_hint = ValueHint::FilePath)]
+        faults_csv: Option<PathBuf>,
+
+        #[arg(long, display_order = 100, default_value = "1")]
+        chunks: u32,
+
+        #[arg(long, display_order = 101, default_value = "0")]
+        nth_chunk: u32,
+
+        #[arg(long, display_order = 102)]
+        dry_run: bool,
+
+        #[arg(long, display_order = 103)]
+        delay_inject: bool
+    },
+    RandomBitflips {
+        #[arg(long, display_order = 80, value_hint = ValueHint::FilePath)]
+        results_csv: PathBuf,
+
+        #[arg(long, display_order = 90, value_hint = ValueHint::FilePath)]
+        faults_csv: Option<PathBuf>,
+
+        #[arg(long, display_order = 100, default_value = "1")]
+        fault_range_start: u32,
+
+        #[arg(long, display_order = 110, default_value = "300")]
+        fault_range_end: u32,
+
+        #[arg(long, display_order = 120, default_value = "1000")]
+        fault_runs: u32,
+    },
+    CrossTrace {
+
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum RadsimMode {
+    Exhaustive,
+    Random
 }
 
 #[derive(Args, Debug)]
@@ -233,9 +330,32 @@ pub struct ArgumentsStatistics {
 #[derive(Args, Debug)]
 #[command(rename_all = "kebab-case")]
 pub struct InputFilter {
+    #[arg(long, value_name = "INPUT-ID", num_args = 1, display_order = 300)]
+    pub input_id: Vec<InputId>,
+
     /// Filter input files in corpus archive by (original) input category, skip others.
     #[arg(long, value_name = "CATEGORY", num_args = 1, display_order = 301)]
     pub filter_category: Vec<InputCategory>,
+}
+
+#[derive(Args, Debug)]
+#[command(rename_all = "kebab-case")]
+pub struct RadsimInputFilter {
+    /// Select input files in corpus archive by input id.
+    #[arg(long, value_name = "INPUT-ID", num_args = .., value_delimiter(','), display_order = 302)]
+    pub input_id: Vec<InputId>,
+
+    #[arg(long, value_name = "CATEGORY", num_args = 1, display_order = 303)]
+    pub filter_category: Vec<InputCategory>,
+
+    #[arg(long, value_name = "INPUT-ID", requires = "input_id_range_end", display_order = 306)]
+    pub input_id_range_start: Option<InputId>,
+
+    #[arg(long, value_name = "INPUT-ID", requires = "input_id_range_start", display_order = 307)]
+    pub input_id_range_end: Option<InputId>,
+
+    #[arg(long, display_order = 310)]
+    pub single_trace: bool,
 }
 
 #[derive(Args, Debug, Default)]
@@ -254,7 +374,7 @@ pub struct ArgumentsDebug {
         long,
         value_name = "TRACE",
         requires = "debug",
-        requires = "trace",
+        // requires = "trace",
         value_hint = ValueHint::FilePath,
         display_order = 721
     )]
